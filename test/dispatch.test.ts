@@ -22,5 +22,8 @@ describe("nextDispatchDate (Part 2)", () => {
   it("skips closure dates", () => {
     expect(nextDispatchDate(new Date("2026-12-22T13:00:00Z"), XMAS)).toBe("2026-12-29");
   });
-  // Add your own tests below (summer time, exactly 12:00, ...).
+  it("uses the UK noon cutoff during BST", () => {
+    expect(nextDispatchDate(new Date("2027-07-12T10:59:00Z"))).toBe("2027-07-12");
+    expect(nextDispatchDate(new Date("2027-07-12T11:00:00Z"))).toBe("2027-07-13");
+  });
 });

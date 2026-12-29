@@ -92,7 +92,9 @@ app.post("/orders", async (c) => {
 app.get("/orders/:id", (c) => {
   const id = Number(c.req.param("id"));
   const order = db.orders.find((o) => o.id === id);
-  if (!order) return c.json({ error: "Not found" }, 404);
+  if (!order || order.userId !== c.get("userId")) {
+    return c.json({ error: "Not found" }, 404);
+  }
   return c.json({ data: order });
 });
 
@@ -116,14 +118,21 @@ app.post("/webhooks/payment", async (c) => {
   if (!order) return c.json({ error: "Not found" }, 404);
 
   if (parsed.data.status === "paid") {
+    const wasAlreadyPaid = order.status === "paid";
     order.status = "paid";
     order.paymentId = parsed.data.paymentId;
 
-    const customer = db.users.find((u) => u.id === order.userId);
-    if (customer?.referredBy) {
-      const referrer = db.users.find((u) => u.id === customer.referredBy);
-      if (referrer) {
-        referrer.credit = (Number(referrer.credit) + REFERRAL_REWARD).toFixed(2);
+    if (!wasAlreadyPaid) {
+      const isFirstOrder = !db.orders.some(
+        (candidate) =>
+          candidate.userId === order.userId && candidate.id < order.id,
+      );
+      const customer = db.users.find((u) => u.id === order.userId);
+      if (isFirstOrder && customer?.referredBy) {
+        const referrer = db.users.find((u) => u.id === customer.referredBy);
+        if (referrer) {
+          referrer.credit = (Number(referrer.credit) + REFERRAL_REWARD).toFixed(2);
+        }
       }
     }
   }

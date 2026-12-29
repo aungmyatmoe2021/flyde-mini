@@ -1,9 +1,51 @@
 import { describe, expect, it } from "vitest";
 import { db, resetDb } from "../src/db";
-import { computeTotals, isPriceLockActive } from "../src/lib/pricing";
+import {
+  computeTotals,
+  isPriceLockActive,
+  lastSinglePenDispatch,
+} from "../src/lib/pricing";
+import type { Order } from "../src/types";
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date("2027-01-20T10:00:00Z");
+
+describe("lastSinglePenDispatch", () => {
+  it("returns the most recent single-pen dispatch", () => {
+    const orders: Order[] = [
+      {
+        id: 2,
+        userId: "u_alice",
+        status: "dispatched",
+        lines: [{ productId: 1, quantity: 1, unitPrice: "109.00" }],
+        subtotal: "109.00",
+        vat: "0.00",
+        delivery: "4.99",
+        total: "113.99",
+        createdAt: new Date("2027-01-10T09:00:00Z"),
+        dispatchedAt: new Date("2027-01-10T09:00:00Z"),
+        paymentId: null,
+      },
+      {
+        id: 1,
+        userId: "u_alice",
+        status: "dispatched",
+        lines: [{ productId: 1, quantity: 1, unitPrice: "109.00" }],
+        subtotal: "109.00",
+        vat: "0.00",
+        delivery: "4.99",
+        total: "113.99",
+        createdAt: new Date("2027-01-15T09:00:00Z"),
+        dispatchedAt: new Date("2027-01-15T09:00:00Z"),
+        paymentId: null,
+      },
+    ];
+
+    expect(lastSinglePenDispatch(orders, db.products)?.toISOString()).toBe(
+      "2027-01-15T09:00:00.000Z",
+    );
+  });
+});
 
 describe("isPriceLockActive", () => {
   it("is off when there was no previous single pen", () => {

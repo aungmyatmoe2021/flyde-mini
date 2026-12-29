@@ -12,6 +12,9 @@ describe("isPriceLockActive", () => {
   it("is on 24 days after dispatch", () => {
     expect(isPriceLockActive(new Date(now.getTime() - 24 * DAY), now)).toBe(true);
   });
+  it("expires exactly 25 days after dispatch", () => {
+    expect(isPriceLockActive(new Date(now.getTime() - 25 * DAY), now)).toBe(false);
+  });
   it("is off 25 days and 1 hour after dispatch", () => {
     const dispatched = new Date(now.getTime() - 25 * DAY - 60 * 60 * 1000);
     expect(isPriceLockActive(dispatched, now)).toBe(false);
